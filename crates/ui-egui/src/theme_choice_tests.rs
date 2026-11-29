@@ -141,19 +141,21 @@ fn a_custom_accent_is_saved_and_a_missing_or_unreadable_one_falls_back() {
 fn the_window_shows_a_custom_accent_at_once() {
     let mut a = app();
     a.execute("ui.theme", json!({"value": "light"})).unwrap();
+    // Mailflow: the accent is shown in high contrast; otherwise the colour theme's.
+    a.execute("ui.highContrast", json!({"on": true})).unwrap();
     let c = egui::Color32::from_rgb(0x12, 0x34, 0x56);
     a.execute("ui.accent", json!({"accent": "custom", "color": "#123456"})).unwrap();
     let ctx = egui::Context::default();
     a.logic(&ctx);
     let t = Tokens::get(&ctx);
-    assert_eq!(t.accent, Tokens::build_choice(false, Accent::Custom, Some(c), false).accent);
+    assert_eq!(t.accent, Tokens::build_choice(false, Accent::Custom, Some(c), true).accent);
     // A different colour re-themes the window, and a preset sets it back.
     a.execute("ui.accent", json!({"accent": "#FF8800"})).unwrap();
     a.logic(&ctx);
     let t2 = Tokens::get(&ctx);
     assert_ne!(t2.accent, t.accent);
-    assert_eq!(t2.accent, Tokens::build_choice(false, Accent::Custom, Some(egui::Color32::from_rgb(0xFF, 0x88, 0x00)), false).accent);
+    assert_eq!(t2.accent, Tokens::build_choice(false, Accent::Custom, Some(egui::Color32::from_rgb(0xFF, 0x88, 0x00)), true).accent);
     a.execute("ui.accent", json!({"accent": "violet"})).unwrap();
     a.logic(&ctx);
-    assert_eq!(Tokens::get(&ctx).accent, Accent::Violet.ink(false, false, None).accent);
+    assert_eq!(Tokens::get(&ctx).accent, Accent::Violet.ink(false, true, None).accent);
 }

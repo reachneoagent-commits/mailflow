@@ -684,14 +684,22 @@ impl ThemeChoice {
     /// The palette this choice shows: Classic Light has a light half of its own (#1203).
     pub fn palette(&self) -> Palette {
         // Mailflow: high contrast is upstream's palette in the owner's accent; otherwise the
-        // colour theme's own two palettes (Classic Light keeps upstream's light half).
+        // colour theme's own two palettes (Classic Light keeps upstream's light half, in the colour
+        // theme's accent unless high contrast).
         let palette = if self.high_contrast {
             Palette::for_choice(self.accent, self.custom, true, self.dark_style)
         } else {
             Palette { light: self.color_theme.tokens(false), dark: self.color_theme.tokens(true) }
         };
         match self.appearance {
-            Appearance::ClassicLight => Palette { light: Tokens::build_classic(self.accent, self.custom, self.high_contrast), ..palette },
+            Appearance::ClassicLight => {
+                let light = if self.high_contrast {
+                    Tokens::build_classic(self.accent, self.custom, true)
+                } else {
+                    Tokens::build_classic(Accent::Custom, Some(self.color_theme.tokens(false).accent), false)
+                };
+                Palette { light, ..palette }
+            }
             Appearance::Light | Appearance::Dark | Appearance::System => palette,
         }
     }

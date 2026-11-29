@@ -82,7 +82,8 @@ fn the_choice_is_saved_and_survives_a_restart() {
     let t = shown(&mut b, &egui::Context::default());
     assert!(t.dense && !t.dark);
     assert_eq!(t.canvas, Tokens::classic_light().canvas);
-    assert_eq!(t.accent, Accent::Teal.ink(false, false, None).accent);
+    // Mailflow: without high contrast Classic Light is in the colour theme's accent.
+    assert_eq!(t.accent, Tokens::build_classic(Accent::Custom, Some(crate::theme::ColorTheme::default().tokens(false).accent), false).accent);
     // An unknown value still reads as following the system, and the rest of the file is kept.
     let bad: UiState = serde_json::from_value(json!({"theme": "classicDark", "accent": "violet"})).unwrap();
     assert_eq!((bad.theme, bad.accent), (Appearance::System, Accent::Violet));
@@ -118,7 +119,11 @@ fn the_window_shows_classic_light_with_the_accent_and_high_contrast() {
     assert_eq!(strong.text, Tokens::build(false, Accent::Violet, true).text);
 
     // The dark half is untouched; and back to Light is Light again.
-    assert_eq!(crate::theme::ThemeChoice { appearance: Appearance::ClassicLight, ..Default::default() }.palette().dark.canvas, Tokens::dark().canvas);
+    // Mailflow: the dark half is the colour theme's.
+    assert_eq!(
+        crate::theme::ThemeChoice { appearance: Appearance::ClassicLight, ..Default::default() }.palette().dark.canvas,
+        crate::theme::ColorTheme::default().tokens(true).canvas
+    );
     a.execute("ui.highContrast", json!({"on": false})).unwrap();
     a.execute("ui.accent", json!({"accent": "blue"})).unwrap();
     a.execute("ui.theme", json!({"value": "light"})).unwrap();

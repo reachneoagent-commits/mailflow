@@ -57,32 +57,30 @@ fn the_window_shows_the_style_in_dark_only_with_the_accent_and_high_contrast() {
     let mut a = app();
     let ctx = egui::Context::default();
     a.execute("ui.theme", json!({"value": "dark"})).unwrap();
-    let neutral = shown(&mut a, &ctx);
-    assert_eq!(neutral.canvas, Tokens::dark().canvas);
-
+    // Mailflow: without high contrast the colour theme draws the dark window, in either style.
+    let themed = shown(&mut a, &ctx);
+    assert_eq!(themed.canvas, crate::theme::ColorTheme::default().tokens(true).canvas);
     a.execute("ui.darkStyle", json!({"value": "blue"})).unwrap();
-    let blue = shown(&mut a, &ctx);
-    assert_eq!(blue.canvas, Tokens::dark_blue().canvas);
-    assert_ne!(blue.canvas, neutral.canvas);
-    // Blue-tinted: more blue than red in the window's grey.
-    assert!(blue.canvas.b() > blue.canvas.r());
-    assert_eq!(blue.accent, Accent::Blue.ink_on_blue(false, None).accent);
+    assert_eq!(shown(&mut a, &ctx).canvas, themed.canvas);
 
-    // The accent and high contrast apply to it as to the neutral greys.
+    // In high contrast the style and the accent apply.
     a.execute("ui.accent", json!({"accent": "teal"})).unwrap();
     a.execute("ui.highContrast", json!({"on": true})).unwrap();
     let strong = shown(&mut a, &ctx);
     assert!(strong.high_contrast && strong.dark);
     assert_eq!(strong.accent, Accent::Teal.ink_on_blue(true, None).accent);
     assert_eq!(strong.selection, Accent::Teal.ink_on_blue(true, None).selection);
+    // Blue-tinted: more blue than red in the window's grey.
     assert!(strong.canvas.b() > strong.canvas.r());
     assert_ne!(strong.canvas, Tokens::build(true, Accent::Teal, true).canvas);
+    a.execute("ui.darkStyle", json!({"value": "neutral"})).unwrap();
+    assert_eq!(shown(&mut a, &ctx).canvas, Tokens::build(true, Accent::Teal, true).canvas);
 
     // The light theme is the same in both styles.
     a.execute("ui.theme", json!({"value": "light"})).unwrap();
-    let light_blue = shown(&mut a, &ctx);
-    a.execute("ui.darkStyle", json!({"value": "neutral"})).unwrap();
     let light_neutral = shown(&mut a, &ctx);
+    a.execute("ui.darkStyle", json!({"value": "blue"})).unwrap();
+    let light_blue = shown(&mut a, &ctx);
     assert_eq!(light_blue.canvas, light_neutral.canvas);
     assert_eq!(light_blue.canvas, Tokens::build(false, Accent::Teal, true).canvas);
 }

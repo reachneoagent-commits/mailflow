@@ -13,6 +13,8 @@ use crate::theme::Accent;
 /// The window on the sample mailbox, with File › Options open on General.
 fn options_window() -> Window {
     let mut w = testing::window("view.mail");
+    // Mailflow: the accent swatches are offered in high contrast, where the accent is shown.
+    w.state_mut().execute("ui.highContrast", json!({"on": true})).unwrap();
     w.state_mut().execute("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
     w.run_steps(5);
     w
@@ -33,9 +35,11 @@ fn shot(w: &mut Window, name: &str) {
 #[test]
 fn the_accent_row_has_five_swatches_and_the_fifth_opens_a_picker() {
     let mut w = options_window();
-    for name in [tl!("Blue"), tl!("Teal"), tl!("Violet"), tl!("Graphite"), tl!("Custom color")] {
+    for name in [tl!("Blue"), tl!("Teal"), tl!("Violet"), tl!("Custom color")] {
         swatch(&w, name);
     }
+    // Mailflow: a colour theme is called Graphite too, so the page has that name twice.
+    assert_eq!(w.get_all_by_role_and_label(Role::RadioButton, tl!("Graphite")).count(), 2);
     assert_eq!(w.state().ui.accent, Accent::Blue);
     assert!(!egui::Popup::is_any_open(&w.ctx));
     swatch(&w, tl!("Custom color")).click();
