@@ -217,17 +217,17 @@
     },
     {
       "file": "packaging/windows/mailcraft.wxs",
-      "find": "<Property Id=\"ARPURLINFOABOUT\" Value=\"https://github.com/UCS-Care-Group/mailcraft\" />",
+      "find": "<Property Id=\"ARPURLINFOABOUT\" Value=\"https://github.com/UCSLabs/mailcraft\" />",
       "replace": "<Property Id=\"ARPURLINFOABOUT\" Value=\"https://github.com/reachneoagent-commits/mailflow\" />"
     },
     {
       "file": "packaging/windows/mailcraft.wxs",
-      "find": "<Property Id=\"ARPURLUPDATEINFO\" Value=\"https://github.com/UCS-Care-Group/mailcraft\" />",
+      "find": "<Property Id=\"ARPURLUPDATEINFO\" Value=\"https://github.com/UCSLabs/mailcraft\" />",
       "replace": "<Property Id=\"ARPURLUPDATEINFO\" Value=\"https://github.com/reachneoagent-commits/mailflow\" />"
     },
     {
       "file": "packaging/windows/mailcraft.wxs",
-      "find": "<Property Id=\"ARPHELPLINK\" Value=\"https://github.com/UCS-Care-Group/mailcraft/issues\" />",
+      "find": "<Property Id=\"ARPHELPLINK\" Value=\"https://github.com/UCSLabs/mailcraft/issues\" />",
       "replace": "<Property Id=\"ARPHELPLINK\" Value=\"https://github.com/reachneoagent-commits/mailflow/issues\" />"
     },
     {
@@ -282,7 +282,7 @@
     },
     {
       "file": "packaging/windows/package.ps1",
-      "find": "$paragraphs.Add((ConvertTo-RtfText 'MailCraft is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option. Both license texts follow. Bundled fonts and other third-party material keep their own open licenses, listed in NOTICE and ATTRIBUTION.md at https://github.com/UCS-Care-Group/mailcraft.'))",
+      "find": "$paragraphs.Add((ConvertTo-RtfText 'MailCraft is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option. Both license texts follow. Bundled fonts and other third-party material keep their own open licenses, listed in NOTICE and ATTRIBUTION.md at https://github.com/UCSLabs/mailcraft.'))",
       "replace": "$paragraphs.Add((ConvertTo-RtfText 'Mailflow, built on MailCraft, is dual-licensed under the MIT License or the Apache License, Version 2.0, at your option. Both license texts follow. Bundled fonts and other third-party material keep their own open licenses, listed in NOTICE and ATTRIBUTION.md at https://github.com/reachneoagent-commits/mailflow.'))"
     },
     {
