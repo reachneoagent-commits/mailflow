@@ -40,7 +40,10 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
     if html.is_some() {
         attachments.sort_by_key(|a| !a.inline);
     }
+    // What the HTML hides, with the alt text of a picture the pane draws.
+    let hidden_text = html.as_deref().map(|h| mailcraft_html::text_and_hidden(h).1).unwrap_or_default();
     Message {
+        hidden_text,
         message_id: m.message_id.clone(),
         in_reply_to: m.in_reply_to.clone(),
         references: m.references.clone(),
@@ -61,6 +64,8 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
         answered: m.answered,
         headers: mailcraft_model::headers::split(m.all_headers()).0,
         header_block: mailcraft_model::headers::split(m.all_headers()).1,
+        hops_kept: true,
+        results_ends_kept: true,
         ..Message::default()
     }
 }
@@ -526,6 +531,8 @@ fn message() -> impl Strategy<Value = Message> {
             flag,
             importance,
             read_receipt: false,
+            // Not a header: a delivery receipt asked for here must not come back from the bytes.
+            delivery_receipt: true,
             reaction: false,
             categories,
             answered,
@@ -534,11 +541,15 @@ fn message() -> impl Strategy<Value = Message> {
             read_header: "X-Priority: 9 (not carried)\n".into(),
             read_header_cut: false,
             fresh_stamps: false,
+            sent_clear: false,
+            hops_kept: false,
+            results_ends_kept: false,
             id: 7,
             account: 3,
             folder: 5,
             uid: 11,
             draft: true,
+            draft_plain: true,
             pinned: true,
             snooze: Some(mailcraft_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
             warnings_dismissed: vec!["external".into()],
@@ -557,9 +568,12 @@ fn message() -> impl Strategy<Value = Message> {
             refetch: false,
             refetched: false,
             attachments_on_server: false,
+            server_attachments: Some(true),
+            attachments_changed_here: Some(true),
             moving_out: None,
             returned: 0,
             placed: String::new(),
+            vanished: false,
             incomplete: false,
             headers_cut: false,
             categories_cut: false,
@@ -569,6 +583,15 @@ fn message() -> impl Strategy<Value = Message> {
             held: String::new(),
             send_at: None,
             sending: false,
+            sign: None,
+            sign_with: None,
+            encrypt: None,
+            encrypt_with: None,
+            blind_copies: Vec::new(),
+            blind_sent: Vec::new(),
+            sealed: Default::default(),
+            sealed_draft: false,
+            local_only: false,
             sent_here: false,
             answers: None,
             kept: None,
@@ -1049,4 +1072,50 @@ fn a_reaction_is_written_marked_and_read_back_as_plain_text() {
     assert!(!back.reaction);
     // Not marked, not written as one.
     assert!(!String::from_utf8(write(&Message { reaction: false, ..m }, &WriteOptions::default())).unwrap().contains("reaction"));
+}
+
+#[test]
+fn a_message_read_here_is_split_with_its_hops_kept() {
+    // Its verdict is then believed by where it stands among its hops (#2059).
+    let raw = "Received: from mx.example.org by imap.example.org with LMTP id 1; Tue, 3 Nov 2026 10:00:02 +0000\r\n\
+               Authentication-Results: mx.example.org; dmarc=pass header.from=bank.example\r\n\
+               Received: from mail.bank.example by mx.example.org with ESMTP id 2; Tue, 3 Nov 2026 10:00:01 +0000\r\n\
+               From: alerts@bank.example\r\nSubject: Hi\r\n\r\nBody\r\n";
+    let m = parse(raw.as_bytes());
+    assert!(m.hops_kept && m.results_ends_kept);
+    assert_eq!(m.headers.iter().filter(|(name, _)| name == "Received").count(), 2);
+    assert!(parse_mbox(format!("From x Tue Nov  3 10:00:00 2026\n{raw}").as_bytes()).iter().all(|m| m.hops_kept));
+}
+
+/// #2393 review: a field read into the message (`Subject`) that ends a run of
+/// `Authentication-Results` is not kept with the other lines, so where that run ended can't be
+/// told: a sender's headers below it would seem to finish a block iCloud left short. Such a message
+/// is not read by its run; one whose run a kept line ends is.
+#[test]
+fn a_run_of_results_ended_by_a_field_read_into_the_message_is_not_read_as_one() {
+    let icloud = mailcraft_model::Account {
+        kind: mailcraft_model::AccountKind::Imap,
+        email: "ada@icloud.example".into(),
+        incoming: Some(mailcraft_model::Server { host: "imap.mail.me.com".into(), port: 993, security: mailcraft_model::Security::Tls }),
+        ..mailcraft_model::Account::default()
+    };
+    let ar = |v: &str| format!("Authentication-Results: {v}\r\n");
+    let (bimi, arc) = (ar("bimi.icloud.com; bimi=none"), ar("arc.icloud.com; arc=none"));
+    let rest = [
+        ar("dmarc.icloud.com; dmarc=pass header.from=bank.example"),
+        ar("dkim-verifier.icloud.com; dkim=pass header.d=bank.example header.i=@bank.example"),
+        ar("spf.icloud.com; spf=pass smtp.mailfrom=alerts@bank.example"),
+    ]
+    .concat();
+    let read = |raw: String| Message { uid: 7, ..parse(raw.as_bytes()) };
+    // iCloud's run cut short by the sender's Subject, the rest of the block the sender's.
+    let forged = read(format!("{bimi}{arc}Subject: Your account\r\n{rest}From: alerts@bank.example\r\n\r\nbody\r\n"));
+    assert!(!forged.results_ends_kept);
+    assert!(!mailcraft_model::auth_results::vouched(Some(&icloud), &forged));
+    // The whole run, ended by a line kept on the message: read.
+    let whole = read(format!(
+        "{bimi}{arc}{rest}Received: from mail.bank.example by mx.mail.me.com; Tue, 5 Dec 2026 10:00:00 +0000\r\nSubject: Your account\r\nFrom: alerts@bank.example\r\n\r\nbody\r\n"
+    ));
+    assert!(whole.results_ends_kept);
+    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &whole));
 }
