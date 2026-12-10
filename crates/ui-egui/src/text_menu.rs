@@ -463,7 +463,7 @@ fn attach(resp: Response, kind: Kind) -> Response {
 
 fn open_field_menu(resp: Response, kind: Kind, extra: impl FnMut(&mut Ui) -> bool) -> Response {
     let selected = field_selected(&resp);
-    menu_with(&resp, kind, selected, Takes::Text, false, extra);
+    menu_with(&resp, kind, selected, Takes::Text, false, false, extra);
     resp
 }
 
