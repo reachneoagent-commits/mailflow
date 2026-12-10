@@ -23,6 +23,8 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import os
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -54,11 +56,28 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
 
 
+def already_in(rel: str) -> bool:
+    """Whether a three-way apply of the patch would change nothing. Tried on a throwaway index, so
+    neither the checkout nor a merge in progress is touched."""
+    files = [line.split("\t")[2] for line in git("apply", "--numstat", rel).stdout.splitlines()]
+    with tempfile.TemporaryDirectory() as folder:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(folder) / "index")}
+
+        def run(*args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(["git", *args], cwd=ROOT, env=env, capture_output=True, text=True)
+
+        run("add", "-f", "--", *[f for f in files if (ROOT / f).exists()])
+        before = run("write-tree").stdout
+        return run("apply", "--cached", "--3way", rel).returncode == 0 and run("write-tree").stdout == before
+
+
 def patches() -> None:
     for patch in sorted((HERE / "patches").glob("*.patch")):
         rel = str(patch.relative_to(ROOT))
         if git("apply", "--reverse", "--check", rel).returncode == 0:
             continue  # already applied
+        if already_in(rel):
+            continue  # already there, though upstream moved the lines around it
         changed.append(f"{rel} (not applied)")
         if CHECK:
             continue
