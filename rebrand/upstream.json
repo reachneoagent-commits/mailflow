@@ -6,5 +6,5 @@
   "date": "2026-11-14",
   "conflicts": "stop",
   "runner": "macos-latest",
-  "verify": "cargo test --workspace --no-fail-fast"
+  "verify": "D=\"${RUNNER_TEMP:-/tmp}/craft-fonts\" && rm -rf \"$D\" && git clone -q --depth 1 https://github.com/storytold/craft-fonts \"$D\" && CRAFT_FONTS_DIR=\"$D\" cargo test --workspace --no-fail-fast"
 }
