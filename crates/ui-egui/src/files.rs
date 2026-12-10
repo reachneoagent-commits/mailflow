@@ -31,11 +31,18 @@ pub enum FileDialogRequest {
 
 /// What to do with the path picked in a dialog.
 pub(crate) enum AfterPick {
+    SignatureFile {
+        name: String,
+        key: String,
+    },
     /// Open the picked mailbox, bring the picked file in, or attach it (by purpose), to the
     /// message being written that asked for it (#286: the keyboard may be elsewhere by then).
     Open(String, Option<u64>),
     /// Run this command with the picked path as `path`.
-    Export { command: String, params: Value },
+    Export {
+        command: String,
+        params: Value,
+    },
     /// Show what is in the picked folder, ready to import ([`crate::import_tree`]).
     Tree,
     /// Ask for the picked .pst file's password and place, then import it ([`crate::import_pst`]).
@@ -59,6 +66,18 @@ pub struct PendingDialog {
     from: Option<u64>,
 }
 
+/// A target that was removed, renamed or restored must not receive an earlier picker's result.
+pub(crate) fn invalidate_signature(app: &mut MailApp, name: Option<&str>) {
+    if app.file_dialog.as_ref().is_some_and(|d| {
+        matches!(&d.after, AfterPick::SignatureFile { name: target, .. }
+        if name.is_none_or(|name| name.eq_ignore_ascii_case(target)))
+    }) {
+        app.file_dialog = None;
+        // The picked file would be dropped without a word otherwise.
+        crate::signatures::refuse(app, tl!("The signature changed while the signature file picker was open.").to_string());
+    }
+}
+
 /// Commands that write a file, and the name they suggest.
 fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
     let s = &app.session;
@@ -70,8 +89,14 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
         // The message named (a Save As that waited for its download names it), else the selected,
         // by the name the command gives it.
         "file.exportMessage" => {
-            let message = params.get("id").and_then(Value::as_u64).and_then(|id| s.mailbox.message(id)).or_else(|| s.focused_message());
+            let message = params.get("id").and_then(Value::as_u64).and_then(|id| s.mailbox.message(id)).or_else(|| s.reading_message());
             message.map_or_else(|| clean("message", "eml"), mailcraft_engine::cmd::file::eml_name)
+        }
+        "file.saveAsPdf" => {
+            // Named as the command names it: params it refuses leave the selected messages' name.
+            let mut request = mailcraft_engine::cmd::file::print_request(s, params).unwrap_or_default();
+            request.labels = crate::printing::labels();
+            mailcraft_engine::cmd::file::print_name(s, &request)
         }
         "file.exportFolder" => clean(&s.mailbox.folder(s.view.folder).map(|f| f.name.clone()).unwrap_or_default(), "mbox"),
         "file.exportCalendar" => clean(
@@ -83,10 +108,12 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
         "ui.reportProblem" if crate::report_problem::saves_file(params) => crate::report_problem::file_name(app),
         "mail.saveAttachment" => {
             let index = params.get("index").and_then(Value::as_u64)? as usize;
-            let id = params.get("id").and_then(Value::as_u64).or(s.sel.focus())?;
+            let id = params.get("id").and_then(Value::as_u64).or(s.reading())?;
             // Only the file's own name, cleaned: a message can name its attachment anything.
             mailcraft_engine::opening::save_name(&s.mailbox.message(id)?.attachments.get(index)?.name)
         }
+        // A picture of the message, or the bytes the window holds of one (its name only from its bytes).
+        "mail.savePicture" => mailcraft_engine::cmd::mail::save_picture::suggested_name(s, params)?,
         _ => return None,
     })
 }
@@ -124,7 +151,7 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
     // (Of the message named, which a window of its own names whatever is selected; one with no
     // files to save says so without a folder being asked for.)
     let has_files = || {
-        let named = params.get("id").and_then(Value::as_u64).or(app.session.sel.focus());
+        let named = params.get("id").and_then(Value::as_u64).or(app.session.reading());
         named.and_then(|m| app.session.mailbox.message(m)).is_some_and(|m| m.listed_attachments().next().is_some())
     };
     if id == "mail.saveAllAttachments" && params.get("path").is_none() && has_files() {
@@ -183,7 +210,7 @@ pub(crate) fn open(app: &mut MailApp, purpose: &str) {
     let _ = ask(app, FileDialogRequest::Open { purpose: purpose.to_string() }, AfterPick::Open(purpose.to_string(), asking));
 }
 
-fn ask(app: &mut MailApp, req: FileDialogRequest, after: AfterPick) -> Result<Value, String> {
+pub(crate) fn ask(app: &mut MailApp, req: FileDialogRequest, after: AfterPick) -> Result<Value, String> {
     if app.file_dialog.is_some() {
         app.status(tl!("A file dialog is already open."));
         return Ok(json!({"pending": "fileDialog"}));
@@ -247,6 +274,17 @@ pub(crate) fn poll(app: &mut MailApp) -> Option<Result<Value, String>> {
         path = with_extension(path, ext);
     }
     let r = match d.after {
+        AfterPick::SignatureFile { name, key } => {
+            let result = if crate::signature_files::key_for_name(app, &name).as_deref() != Some(key.as_str()) {
+                Err(tl!("The signature changed while the signature file picker was open.").to_string())
+            } else {
+                app.execute("ui.signatureFile", json!({"name": name, "path": path}))
+            };
+            if let Err(why) = &result {
+                crate::signatures::refuse(app, why.clone());
+            }
+            result
+        }
         AfterPick::Open(purpose, asking) => opened_path(app, &purpose, &path, asking),
         AfterPick::Tree => app.run("ui.dialog", json!({"name": "importTree", "path": path})),
         AfterPick::Pst => app.run("ui.dialog", json!({"name": "importPst", "path": path})),
@@ -307,6 +345,18 @@ pub(crate) fn saved_said(command: &str, v: &Value, name: &str) -> String {
             &[("name", name)],
         ),
         "file.exportMessage" => crate::i18n::fmt(tl!("Saved the message to {name}"), &[("name", name)]),
+        // A print cut at its last page is said, never silently kept short (#32).
+        "file.saveAsPdf" if v.get("truncated").and_then(Value::as_bool) == Some(true) => {
+            let n = v.get("maxPages").and_then(Value::as_u64).unwrap_or(0);
+            crate::i18n::fmt(
+                &tln!(
+                    n,
+                    "Saved {name}: only its first {n} page was written, the rest is left out",
+                    "Saved {name}: only its first {n} pages were written, the rest is left out"
+                ),
+                &[("name", name)],
+            )
+        }
         _ => crate::i18n::fmt(tl!("Saved {name}"), &[("name", name)]),
     }
 }

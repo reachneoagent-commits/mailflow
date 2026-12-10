@@ -111,7 +111,9 @@ impl Mailbox {
     /// messages something waited for before the first of them was moved, and a move waiting is
     /// found where it lay then (looked for again only when one called off before has shifted
     /// it): moving one adds nothing for another, so a big move takes time in proportion to its
-    /// size rather than to its square.
+    /// size rather than to its square. (Not when the moves call off many waiting moves, as an
+    /// undo of a big move does: each call-off shifts the ones after it, and each of those is then
+    /// looked for by a scan, so that case still grows with the square.)
     pub fn move_each(&mut self, moves: &[(Id, Id)]) -> Result<Vec<(Id, Id)>, ModelError> {
         #[cfg(test)]
         MOVE_EACH_CALLS.with(|c| c.set(c.get() + 1));
@@ -149,6 +151,22 @@ impl Mailbox {
             (m.folder, m.account, m.uid, m.message_id.clone(), (!m.message_id.is_empty()).then(|| MailIdentity::of(m)), awaits_its_copy(m, m.synced))
         };
         self.queue_graph_delete_in(id, true, r);
+        // A message kept here as sent whose server's copy is still to be listed (#2211): that copy
+        // is deleted when it is, not brought back. (Not one still in the Outbox: nothing says it went.)
+        let unwanted = self
+            .message(id)
+            .filter(|m| m.sent_clear && m.server.is_none() && !m.message_id.is_empty())
+            .filter(|m| self.folder(m.folder).is_none_or(|f| f.kind != FolderKind::Outbox))
+            // (Stamped when a listing first looks for it: `take_sent_copy_unwanted`. The message's
+            // date is when it was first offered, which may be long before it went or was deleted.)
+            .map(|m| (m.account, m.message_id.clone(), 0));
+        if let Some(entry) = unwanted
+            && !self.sent_copies_unwanted.iter().any(|(a, id, _)| *a == entry.0 && *id == entry.1)
+        {
+            let over = self.sent_copies_unwanted.len().saturating_add(1).saturating_sub(super::MAX_SENT_COPIES_UNWANTED);
+            self.sent_copies_unwanted.drain(..over);
+            self.sent_copies_unwanted.push(entry);
+        }
         // (Where the removal found it; should it not be there, it is looked for.)
         let waiting = match r.moves.get(&id) {
             Some(&at) if matches!(self.pending.get(at), Some(Pending::Move { message, .. }) if *message == id) => Some(at),
