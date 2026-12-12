@@ -28,3 +28,5 @@ fuzz/seeds/smime/** binary
 README.md merge=ours
 CLAUDE.md merge=ours
 assets/app-icon/** merge=ours
+# The ACVP vectors are checked against a SHA-384, so every checkout keeps their bytes.
+crates/keylock/testdata/acvp/*.json binary
