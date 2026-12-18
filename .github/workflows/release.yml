@@ -72,3 +72,25 @@ jobs:
           VERSION="$(awk '/^\[workspace.package\]/{p=1;next} /^\[/{p=0} p && /^version/{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           gh release create "v$VERSION" release-assets/* --target "$GITHUB_SHA" --title "Mailflow $VERSION" --generate-notes --latest
+      - name: Point the README downloads at this release
+        run: |
+          set -euo pipefail
+          VERSION="$(awk '/^\[workspace.package\]/{p=1;next} /^\[/{p=0} p && /^version/{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Start from the latest main each time, so a README changed during the build cannot conflict.
+          for try in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard FETCH_HEAD
+            sed -i -E \
+              -e "s#releases/download/v[0-9][0-9.]*/mailflow-[0-9][0-9.]*-#releases/download/v$VERSION/mailflow-$VERSION-#g" \
+              -e "s#latest version, [0-9][0-9.]*[0-9]#latest version, $VERSION#" \
+              README.md
+            if git diff --quiet README.md; then
+              echo "README already points at $VERSION"
+              exit 0
+            fi
+            git commit -m "README: point downloads at $VERSION" README.md
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+          done
+          exit 1
