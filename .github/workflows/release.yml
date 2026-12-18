@@ -64,11 +64,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          path: assets
+          path: release-assets
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(awk '/^\[workspace.package\]/{p=1;next} /^\[/{p=0} p && /^version/{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
-          (cd assets && sha256sum * > SHA256SUMS.txt)
-          gh release create "v$VERSION" assets/* --target "$GITHUB_SHA" --title "Mailflow $VERSION" --generate-notes --latest
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          gh release create "v$VERSION" release-assets/* --target "$GITHUB_SHA" --title "Mailflow $VERSION" --generate-notes --latest
