@@ -50,10 +50,10 @@ Download the installer for your system (latest version, 0.17.9), then follow the
 
 | Platform | Installer |
 |---|---|
-| Windows x64 | [Installer](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-windows-x64.msi) · [portable zip](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-windows-x64-portable.zip) |
-| Windows ARM64 | [Installer](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-windows-arm64.msi) · [portable zip](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-windows-arm64-portable.zip) |
-| macOS Apple Silicon (M1 or newer) | [DMG](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-macos-universal.dmg) |
-| macOS Intel | [DMG](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.9/mailflow-0.17.9-macos-universal.dmg) |
+| Windows x64 | [Installer](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-windows-x64.msi) · [portable zip](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-windows-x64-portable.zip) |
+| Windows ARM64 | [Installer](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-windows-arm64.msi) · [portable zip](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-windows-arm64-portable.zip) |
+| macOS Apple Silicon (M1 or newer) | [DMG](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-macos-universal.dmg) |
+| macOS Intel | [DMG](https://github.com/reachneoagent-commits/mailflow/releases/download/v0.17.10/mailflow-0.17.10-macos-universal.dmg) |
 
 Older versions are on the [Releases page](https://github.com/reachneoagent-commits/mailflow/releases).
 
