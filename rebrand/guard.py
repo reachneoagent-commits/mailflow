@@ -13,7 +13,8 @@ import re
 import subprocess
 import sys
 
-PROTECTED = ["apply.py", "fixer.sh", "guard.py", "nim_fix.py", "release.sh", "resolve.md", "upstream.py"]
+PROTECTED = ["apply.py", "fixer.sh", "guard.py", "nim_fix.py", "release.sh", "resolve.md", "upstream.py",
+             "upstream_fails.py"]
 FIXED_KEYS = ["repo", "branch", "follows", "runner", "conflicts", "verify"]
 TEST = re.compile(
     r"^[ \t]*((?:#\[[^\n]*\]\s*|//[^\n]*\n\s*)+)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)", re.M)

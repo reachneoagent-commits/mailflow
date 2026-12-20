@@ -89,6 +89,17 @@ jobs:
           else
             echo "BROKEN=true" >> "$GITHUB_ENV"
           fi
+      - name: Set aside failures that upstream has too
+        id: upfail
+        if: env.BROKEN == 'true'
+        run: python3 -I rebrand/upstream_fails.py "$RUNNER_TEMP/build.log"
+      - name: Build and test without them
+        if: steps.upfail.outputs.found == 'true'
+        shell: bash
+        run: |
+          if bash -o pipefail -c "$(jq -r .verify rebrand/upstream.json)" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+            echo "BROKEN=false" >> "$GITHUB_ENV"
+          fi
       - name: Fix what the build found (1)
         if: env.BROKEN == 'true'
         env:

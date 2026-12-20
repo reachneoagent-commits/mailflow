@@ -68,7 +68,7 @@ def safe(path, write=False):
     if rel == ".git" or rel.startswith(".git" + os.sep):
         if write or rel != os.path.join(".git", "build.log"):
             raise ValueError("not allowed")
-    script = rel.startswith("rebrand" + os.sep) and (rel.endswith((".py", ".pyc", ".sh", ".md")) or "__pycache__" in rel)
+    script = rel.startswith("rebrand" + os.sep) and (rel.endswith((".py", ".pyc", ".sh", ".md", "upstream.json")) or "__pycache__" in rel)
     if write and (script or any(rel == r or rel.startswith(r + os.sep) for r in READ_ONLY)):
         raise ValueError(f"{rel} is off limits")
     return full
@@ -118,7 +118,8 @@ def sandboxed(cmd, cwd, network=False):
     env.update(HOME=os.path.join(scratch(), "home"), TMPDIR=os.path.join(scratch(), "tmp"),
                CARGO_HOME=cargo_home(), CARGO_TARGET_DIR=os.path.join(ROOT, "target"),
                RUSTUP_HOME=os.environ.get("RUSTUP_HOME") or os.path.expanduser("~/.rustup"),
-               CRAFT_FONTS_DIR=os.path.join(scratch(), "craft-fonts"))
+               CRAFT_FONTS_DIR=os.path.join(scratch(), "craft-fonts"),
+               CRAFT_I18N_DIR=os.path.join(scratch(), "craft-i18n"))
     log = os.path.join(scratch(), "run.log")
     with open(log, "wb") as out:
         proc = subprocess.Popen(["sandbox-exec", "-p", "".join(profile), *cmd], cwd=cwd, env=env,
@@ -185,6 +186,13 @@ def check(a):
         subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/storytold/craft-fonts", fonts],
                        capture_output=True, timeout=600)
         PREPARED.add("craft-fonts")
+    if os.path.exists("craft-i18n.rev") and "craft-i18n" not in PREPARED:
+        i18n = os.path.join(scratch(), "craft-i18n")
+        subprocess.run(["git", "clone", "-q", "https://github.com/storytold/craft-i18n", i18n],
+                       capture_output=True, timeout=600)
+        with open("craft-i18n.rev", encoding="utf-8") as f:
+            subprocess.run(["git", "checkout", "-q", f.read().strip()], cwd=i18n, capture_output=True)
+        PREPARED.add("craft-i18n")
     code, text = sandboxed(["cargo", "fetch"], cwd, network=True)
     if code != 0:
         return summary(code, text)
