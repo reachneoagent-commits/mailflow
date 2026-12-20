@@ -5405,7 +5405,7 @@ fn a_new_accent_reaches_the_links_already_laid_out() {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
     app.execute("ui.theme", json!({"value": "dark"})).unwrap();
-    app.execute("ui.accent", json!({"accent": "blue"})).unwrap();
+    app.execute("ui.colorTheme", json!({"theme": "mailflow"})).unwrap();
     app.execute("ui.lightCompose", json!({"value": true})).unwrap();
     let id = app.session.mailbox.messages.values().find(|m| m.subject.starts_with("Five new arrivals")).map(|m| m.id).unwrap();
     app.execute("mail.select", json!({"id": id})).unwrap();
@@ -5424,7 +5424,7 @@ fn a_new_accent_reaches_the_links_already_laid_out() {
     };
     let blue = Tokens::light_of(&harness.ctx).accent_text;
     assert!(inks(&harness.ctx).contains(&blue), "the original has a link in the accent");
-    harness.state_mut().execute("ui.accent", json!({"accent": "teal"})).unwrap();
+    harness.state_mut().execute("ui.colorTheme", json!({"theme": "evergreen"})).unwrap();
     harness.run_steps(4);
     let teal = Tokens::light_of(&harness.ctx).accent_text;
     assert_ne!(teal, blue);

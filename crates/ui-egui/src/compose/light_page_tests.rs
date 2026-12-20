@@ -26,7 +26,7 @@ fn light_pages(h: &Window) -> usize {
     fn walk(shape: &egui::Shape, n: &mut usize) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, n)),
-            egui::Shape::Rect(r) if r.fill == Tokens::light().surface && r.rect.width() > 300.0 && r.rect.height() > 200.0 => *n += 1,
+            egui::Shape::Rect(r) if r.fill == crate::theme::ColorTheme::default().tokens(false).surface && r.rect.width() > 300.0 && r.rect.height() > 200.0 => *n += 1,
             _ => {}
         }
     }
@@ -44,12 +44,12 @@ fn the_message_being_written_is_on_a_light_page_in_the_dark_theme() {
     let mut h = writing();
     h.state_mut().execute("ui.theme", json!({"value": "dark"})).unwrap();
     type_in(&mut h, "Thursday at ten works");
-    assert_eq!(ink(&mut h), Tokens::dark().text);
+    assert_eq!(ink(&mut h), crate::theme::ColorTheme::default().tokens(true).text);
     assert_eq!(light_pages(&h), 0);
     let sent = html(&h);
 
     assert_eq!(h.state_mut().execute("ui.lightCompose", json!({"value": true})).unwrap()["value"], true);
-    assert_eq!(ink(&mut h), Tokens::light().text);
+    assert_eq!(ink(&mut h), crate::theme::ColorTheme::default().tokens(false).text);
     assert_eq!(light_pages(&h), 1, "the body is painted on a light page");
     assert!(h.ctx.global_style().visuals.dark_mode, "the window stays dark");
     assert!(on_light_page(h.state(), Place::Quote) && on_light_page(h.state(), Place::Preview), "the original and a signature go with it");
@@ -58,7 +58,7 @@ fn the_message_being_written_is_on_a_light_page_in_the_dark_theme() {
 
     // Without a value it turns over.
     assert_eq!(h.state_mut().execute("ui.lightCompose", json!({})).unwrap()["value"], false);
-    assert_eq!(ink(&mut h), Tokens::dark().text);
+    assert_eq!(ink(&mut h), crate::theme::ColorTheme::default().tokens(true).text);
     assert_eq!(light_pages(&h), 0);
 }
 
@@ -86,8 +86,8 @@ fn the_light_page_keeps_high_contrast() {
     h.state_mut().execute("ui.highContrast", json!({"on": true})).unwrap();
     h.state_mut().execute("ui.lightCompose", json!({"value": true})).unwrap();
     type_in(&mut h, "Thursday at ten works");
-    let strong = Tokens::light().high_contrast().text;
-    assert_ne!(strong, Tokens::light().text);
+    let strong = crate::theme::ColorTheme::default().tokens(false).high_contrast().text;
+    assert_ne!(strong, crate::theme::ColorTheme::default().tokens(false).text);
     assert_eq!(ink(&mut h), strong);
 }
 
@@ -111,7 +111,7 @@ fn high_contrast_turned_on_later_reaches_the_text_already_written() {
     h.state_mut().execute("ui.theme", json!({"value": "dark"})).unwrap();
     h.state_mut().execute("ui.lightCompose", json!({"value": true})).unwrap();
     type_in(&mut h, "Thursday at ten works");
-    assert_eq!(ink(&mut h), Tokens::light().text);
+    assert_eq!(ink(&mut h), crate::theme::ColorTheme::default().tokens(false).text);
     h.state_mut().execute("ui.highContrast", json!({"on": true})).unwrap();
-    assert_eq!(ink(&mut h), Tokens::light().high_contrast().text);
+    assert_eq!(ink(&mut h), crate::theme::ColorTheme::default().tokens(false).high_contrast().text);
 }
