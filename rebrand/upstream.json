@@ -2,7 +2,7 @@
   "repo": "UCS-Care-Group/mailcraft",
   "follows": "branch",
   "branch": "main",
-  "commit": "0d12a531a5a1e3c3c2f0a5cbe79c3f6419be588a",
+  "commit": "7358a4367edb1934da6da77c409605a4fe16404f",
   "date": "2026-12-20",
   "conflicts": "stop",
   "runner": "macos-latest",
