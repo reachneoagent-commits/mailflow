@@ -2,8 +2,8 @@
   "repo": "UCS-Care-Group/mailcraft",
   "follows": "branch",
   "branch": "main",
-  "commit": "7358a4367edb1934da6da77c409605a4fe16404f",
-  "date": "2026-12-20",
+  "commit": "a9e866b727a3ca1f99260fec93c23da4eb0aff46",
+  "date": "2026-12-21",
   "conflicts": "stop",
   "runner": "macos-latest",
   "verify": "D=\"${RUNNER_TEMP:-/tmp}/craft-fonts\" && rm -rf \"$D\" && git clone -q --depth 1 https://github.com/storytold/craft-fonts \"$D\" && CRAFT_FONTS_DIR=\"$D\" cargo test --workspace --no-fail-fast -- --skip chinese_ui_text_prefers_the_chinese_face $SKIP_ARGS"
