@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: ${{ github.run_attempt > 1 && 'macos-15-intel' || 'macos-latest' }}  # a re-run avoids the busy Apple silicon pool
+    runs-on: ${{ contains('246', github.run_attempt) && 'macos-15-intel' || 'macos-latest' }}  # re-runs alternate between the two Mac pools: each can run dry
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
