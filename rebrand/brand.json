@@ -31,6 +31,21 @@
       "replace": "let sent: zbus::Result<u32> = proxy.call(\"Notify\", &(\"Mailflow\", 0u32, \"\", alert.title.as_str(), body.as_str(), offered, hints, -1i32));"
     },
     {
+      "file": "apps/mailcraft/src/graphics_start.rs",
+      "find": "eframe::run_native(\"MailCraft\", options, creator)",
+      "replace": "eframe::run_native(\"Mailflow\", options, creator)"
+    },
+    {
+      "file": "apps/mailcraft/src/graphics_start.rs",
+      "find": ".set_title(\"MailCraft\")",
+      "replace": ".set_title(\"Mailflow\")"
+    },
+    {
+      "file": "apps/mailcraft/src/graphics_start.rs",
+      "find": "MailCraft can't draw its window on this computer.",
+      "replace": "Mailflow can't draw its window on this computer."
+    },
+    {
       "file": "apps/mailcraft/src/main.rs",
       "find": "let mut app = WithTokens(eframe::create_native(\"MailCraft\", options, creator, &event_loop));",
       "replace": "let mut app = WithTokens(eframe::create_native(\"Mailflow\", options, creator, &event_loop));"
