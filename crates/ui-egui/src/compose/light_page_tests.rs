@@ -9,7 +9,6 @@ use serde_json::json;
 use super::super::tests::{Window, type_in, writing};
 use super::{Which, store};
 use crate::reading::{Place, on_light_page};
-use crate::theme::Tokens;
 
 /// The colour the first piece of the body's text was laid out in.
 fn ink(h: &mut Window) -> egui::Color32 {
@@ -26,7 +25,11 @@ fn light_pages(h: &Window) -> usize {
     fn walk(shape: &egui::Shape, n: &mut usize) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, n)),
-            egui::Shape::Rect(r) if r.fill == crate::theme::ColorTheme::default().tokens(false).surface && r.rect.width() > 300.0 && r.rect.height() > 200.0 => *n += 1,
+            egui::Shape::Rect(r)
+                if r.fill == crate::theme::ColorTheme::default().tokens(false).surface && r.rect.width() > 300.0 && r.rect.height() > 200.0 =>
+            {
+                *n += 1
+            }
             _ => {}
         }
     }
