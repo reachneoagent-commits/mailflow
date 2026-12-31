@@ -42,7 +42,7 @@ jobs:
       runner: ${{ steps.c.outputs.runner }}
       fixer: ${{ steps.f.outputs.fixer }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
       - id: c
         run: echo "runner=$(jq -r '.runner // "ubuntu-24.04"' rebrand/upstream.json)" >> "$GITHUB_OUTPUT"
       - id: f
@@ -58,7 +58,7 @@ jobs:
     outputs:
       branch: ${{ steps.done.outputs.branch }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -200,7 +200,7 @@ jobs:
       - name: Write the failure report
         if: env.BROKEN == 'true' && steps.guard.outcome != 'success'
         run: python3 rebrand/upstream.py failure --log "$RUNNER_TEMP/build.log" --out "$RUNNER_TEMP/failure.md" --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ always() && (env.BROKEN == 'true' || steps.resolve.outcome == 'failure') }}
         with:
           name: failure
@@ -221,7 +221,7 @@ jobs:
           git bundle create sync.bundle "origin/$BASE..$BRANCH"
           cp "$RUNNER_TEMP/pr.md" pr.md
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.prep.outputs.branch != '' && steps.resolve.outcome != 'failure' }}
         with:
           name: sync
@@ -237,7 +237,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: failure
@@ -262,11 +262,11 @@ jobs:
       actions: write
       issues: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.UPSTREAM_PUSH_TOKEN }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sync
           path: ${{ runner.temp }}/sync
